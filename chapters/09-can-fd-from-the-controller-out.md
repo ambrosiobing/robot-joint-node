@@ -159,7 +159,8 @@ joint-node/
       initplan.c  initplan.h          # + this chapter: the order, as data
       planrun.c   planrun.h           # + this chapter: the executor
       txrx.c      txrx.h              # + this chapter: one frame each way
-                  fdcan_io.h          # + the accessor type, used by two
+      loopback.c  loopback.h          # + this chapter: the experiment
+                  fdcan_io.h          # + the accessor type, used by three
     bsp/
       fdcan_mmio.c fdcan_mmio.h       # + the only directory that may name
                                       #   an address, and its first file
@@ -175,11 +176,16 @@ joint-node/
     test_initplan.c   test_initplan.py    # + the order and its rules
     test_planrun.c    test_planrun.py     # + the executor, eight register models
     test_txrx.c       test_txrx.py        # + a transfer, compared access by access
+    test_loopback.c   test_loopback.py    # + the experiment, against a controller
     test_fdcan_mmio.c                     # + the accessors, against arrays
   host/  tools/  README.md
 ```
 
-**What is not in that tree, and why.** There is no `loopback.c`, and there is no `fdcan.c` either, which is a change of plan rather than an omission: the bring-up it was going to hold is `initplan.c` and `planrun.c`, the order as data and an executor that walks it, and the send path it was going to hold is `txrx.c`. Three files that can each be checked on a host turned out to be better than one that could not.
+**What is not in that tree, and why.** There is no `fdcan.c`, which is a change of plan rather than an omission: the bring-up it was going to hold is `initplan.c` and `planrun.c`, the order as data and an executor that walks it, and the send path it was going to hold is `txrx.c`. Three files that can each be checked on a host turned out to be better than one that could not.
+
+`loopback.c` does exist, as of Sunday 29 November 2026, and it is not what the plan called for either. It was going to be the file that drove the three loopback modes on the board. What it is instead is THE EXPERIMENT with no board in it: it brings the controller up, sends one frame to itself, polls a bounded number of times and compares seven fields of the frame that came back against the frame that went out, all through three function pointers. So it runs on a host against a model, and what is still missing is only the shell that supplies real accessors and prints.
+
+The reason for that shape is that the part of a bench experiment which can be wrong in an interesting way is its VERDICT, and a verdict written inside an image can only be checked by running the image. Two of this module's refusals exist because of mistakes made in this chapter rather than in theory: it declines a poll with no bound, and it declines the all-zero frame, which eighteen unwritten words also parse as.
 
 Every file above runs on a host with no controller present, and the one file that touches a register is `src/bsp/fdcan_mmio.c`, which arrived on Tuesday 20 October 2026 and is checked by pointing its two base addresses at arrays rather than at silicon.
 

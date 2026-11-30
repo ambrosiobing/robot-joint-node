@@ -68,6 +68,11 @@ python tools/gen_txrx.py --check          # for the build
 python tools/gen_txrx.py --table          # the table in doc/node-registers.md
 python test/test_txrx.py                  # the order of a transfer, and a host loopback
 
+python tools/gen_loopback.py              # regenerate the experiment's vectors
+python tools/gen_loopback.py --check      # for the build
+python tools/gen_loopback.py --table      # the table in doc/node-registers.md
+python test/test_loopback.py              # the experiment, and nine ways it refuses
+
 make                                      # needs a C compiler
 make cross                                # needs arm-none-eabi-gcc
 ```
@@ -651,3 +656,85 @@ that disagreed about where the payload starts would each pass their own vectors.
 What it does not do is prove anything about silicon. It proves the two halves of
 this file compose, which is a different and smaller claim than a frame going out
 of a transmitter and coming back into a receiver.
+
+
+## The experiment, which is the eleventh module and the first that can be wrong about a bench
+
+`src/bus/loopback.c` brings the controller up, sends one frame to itself, and
+proves the frame that came back is the frame that went out. It composes
+`initplan.c`, `planrun.c` and `txrx.c` and adds three things none of them has:
+an order, a bound, and a comparison.
+
+**There is no image here and no console.** The whole experiment runs through
+the three function pointers of `fdcan_io.h`, so it runs on a host against a
+register model, and an image would be a thin shell that supplies real accessors
+and prints. That split is the point: the part of a bench experiment that can be
+wrong in an interesting way is its verdict, and the verdict is here where it can
+be checked without a board.
+
+**Why internal loopback.** `[vendor]` The transmitter is connected to the
+receiver inside the peripheral and `CCCR.MON` stops it driving the pin, so no
+transceiver, no termination, no cable and no second node are involved. That
+separates "the controller works and my configuration of it is right" from "the
+wire works", which is the distinction a bus bring-up usually fails to make,
+because a silent bus looks the same either way. What it cannot establish is
+anything about the transceiver, the cable, arbitration or a second node. A frame
+that completes here has not been on a wire, and the module's name for its own
+success is `ok` rather than anything about a bus.
+
+### Three things the module refuses that a reading would not
+
+**A frame that cannot fail.** An element in this layout is eighteen words, and
+eighteen zero words parse as a perfectly legal classic frame of zero bytes with
+identifier 0: no remote bit, a length code of 0, no flexible-data bit. So an
+experiment that sends THAT frame reports success whether the controller looped
+anything back or the message memory was simply never written. `lb_run` refuses
+it before touching a register, and the refusal has its own reason,
+`indistinguishable-frame`.
+
+That is not a hypothetical. A vector case in `tools/gen_txrx.py` placed its
+element at the wrong index on Sunday 29 November 2026, read eighteen zeroes and
+reported success with every access in the right order, and it was found by
+comparing the frame against the frame that was put in.
+
+**A poll with no bound.** The frame does not arrive instantly: the controller
+shifts it out and back in, which at 500 kbit/s is of the order of a hundred
+microseconds. So the receive is polled, and `poll_limit` of 0 is REFUSED rather
+than treated as unlimited, for the reason `planrun.h` gives about its own spin
+limit. On a board with one serial port an unbounded poll prints nothing, which
+is indistinguishable from a part that never started.
+
+**A comparison that stops at the identifier and the bytes.** `lb_run` compares
+seven fields and reports WHICH one disagreed, and the one that matters most is
+the FORMAT. The model's `swap_format` mutation hands back the same identifier in
+the other identifier format, which `element.h` explains are two different frames
+on the wire. A comparison of numbers and payload alone calls that a success.
+
+### Sixteen experiments, nine reasons, and a model that can lie
+
+| Count | What |
+| --- | --- |
+| 16 | experiments in the vectors |
+| 5 | complete a round trip |
+| 11 | refused, and every one of the nine reasons is reached by a case |
+| 0 | reasons excused as unreachable, unlike `txrx`'s twelfth |
+| 4 | kinds of alteration the controller model performs, all four caught |
+
+**The model behaves like a controller rather than like a register file.** It
+synthesises both queue status words from its own state, takes the element the add
+request names, waits a stated number of polls and delivers it into the receive
+FIFO, advancing the fill level and the put index. Four scenarios make it hand
+back something other than what it was given, and those four exist so the
+comparison is exercised rather than assumed: a model that always returns the
+frame intact lets every case pass whatever the comparison does.
+
+**Four refusals cost no register access at all**, which the tests check in both
+halves: `bad-args`, `indistinguishable-frame` and `plan` are decided from the
+arguments, so the access log of such a failure is empty. A guard that reads a
+register has already disturbed the configuration in the one case where the
+configuration is what is in doubt.
+
+And two counts are evidence on their own. `bringup stops at endn` takes exactly
+**two** accesses, which is the plan reading `CREL` and then requiring `ENDN`, so
+the bring-up stops at the first register whose value the part supplies rather
+than the software. `nothing arrives` takes exactly the bound, not one more.
