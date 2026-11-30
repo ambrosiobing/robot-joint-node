@@ -56,6 +56,7 @@ generated:
 	@$(PYTHON) tools/gen_planrun.py --check
 	@$(PYTHON) tools/gen_element.py --check
 	@$(PYTHON) tools/gen_fifo.py --check
+	@$(PYTHON) tools/gen_txrx.py --check
 
 pytest:
 	@$(PYTHON) test/test_bittiming.py
@@ -66,6 +67,7 @@ pytest:
 	@$(PYTHON) test/test_planrun.py
 	@$(PYTHON) test/test_element.py
 	@$(PYTHON) test/test_fifo.py
+	@$(PYTHON) test/test_txrx.py
 
 $(BUILD):
 	@mkdir -p $(BUILD)
@@ -117,6 +119,17 @@ $(BUILD)/test_element: $(BUILD) test/test_element.c src/bus/element.c src/bus/el
 $(BUILD)/test_fifo: $(BUILD) test/test_fifo.c src/bus/fifo.c src/bus/fifo.h src/bus/msgaddr.c src/bus/msgram.c test/vectors_fifo.h
 	@$(CC) $(CFLAGS) $(INCLUDE) -o $@ test/test_fifo.c src/bus/fifo.c src/bus/msgaddr.c src/bus/msgram.c
 
+# The transfer path. It links element, frame, fifo, msgaddr and msgram,
+# because a transfer is the composition of all five and the rules worth
+# checking span them: an index from fifo that msgaddr cannot address, or an
+# element built by element.c that parse_rx will not take back.
+#
+# initplan.c is NOT linked. txrx.c includes initplan.h for four register
+# offsets, which are preprocessor constants, so nothing from that translation
+# unit is needed and linking it would hide that.
+$(BUILD)/test_txrx: $(BUILD) test/test_txrx.c src/bus/txrx.c src/bus/txrx.h src/bus/element.c src/bus/frame.c src/bus/fifo.c src/bus/msgaddr.c src/bus/msgram.c test/vectors_txrx.h
+	@$(CC) $(CFLAGS) $(INCLUDE) -o $@ test/test_txrx.c src/bus/txrx.c src/bus/element.c src/bus/frame.c src/bus/fifo.c src/bus/msgaddr.c src/bus/msgram.c
+
 # The board accessors, pointed at arrays. This is the first target that
 # compiles something from src/bsp/, which is the one directory allowed to
 # name an address. It runs the real plan through the real executor through
@@ -126,7 +139,7 @@ $(BUILD)/test_fifo: $(BUILD) test/test_fifo.c src/bus/fifo.c src/bus/fifo.h src/
 $(BUILD)/test_fdcan_mmio: $(BUILD) test/test_fdcan_mmio.c src/bsp/fdcan_mmio.c src/bsp/fdcan_mmio.h src/bus/planrun.c src/bus/initplan.c src/bus/bittiming.c src/bus/msgram.c
 	@$(CC) $(CFLAGS) $(INCLUDE) -o $@ test/test_fdcan_mmio.c src/bsp/fdcan_mmio.c src/bus/planrun.c src/bus/initplan.c src/bus/bittiming.c src/bus/msgram.c
 
-ctest: $(BUILD)/test_bittiming $(BUILD)/test_msgram $(BUILD)/test_msgaddr $(BUILD)/test_frame        $(BUILD)/test_initplan $(BUILD)/test_planrun $(BUILD)/test_element $(BUILD)/test_fifo $(BUILD)/test_fdcan_mmio
+ctest: $(BUILD)/test_bittiming $(BUILD)/test_msgram $(BUILD)/test_msgaddr $(BUILD)/test_frame        $(BUILD)/test_initplan $(BUILD)/test_planrun $(BUILD)/test_element $(BUILD)/test_fifo $(BUILD)/test_txrx $(BUILD)/test_fdcan_mmio
 	@./$(BUILD)/test_bittiming
 	@./$(BUILD)/test_msgram
 	@./$(BUILD)/test_msgaddr
@@ -135,6 +148,7 @@ ctest: $(BUILD)/test_bittiming $(BUILD)/test_msgram $(BUILD)/test_msgaddr $(BUIL
 	@./$(BUILD)/test_planrun
 	@./$(BUILD)/test_element
 	@./$(BUILD)/test_fifo
+	@./$(BUILD)/test_txrx
 	@./$(BUILD)/test_fdcan_mmio
 
 # Compile every shipping translation unit FOR THE PART, which no other
@@ -162,6 +176,7 @@ table:
 	@$(PYTHON) tools/gen_element.py --table
 	@$(PYTHON) tools/gen_msgaddr.py --table
 	@$(PYTHON) tools/gen_fifo.py --table
+	@$(PYTHON) tools/gen_txrx.py --table
 
 clean:
 	@rm -rf $(BUILD)

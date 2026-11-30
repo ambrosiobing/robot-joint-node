@@ -158,6 +158,8 @@ joint-node/
       fifo.c      fifo.h              # + this chapter: the queue protocol
       initplan.c  initplan.h          # + this chapter: the order, as data
       planrun.c   planrun.h           # + this chapter: the executor
+      txrx.c      txrx.h              # + this chapter: one frame each way
+                  fdcan_io.h          # + the accessor type, used by two
     bsp/
       fdcan_mmio.c fdcan_mmio.h       # + the only directory that may name
                                       #   an address, and its first file
@@ -172,11 +174,18 @@ joint-node/
     test_fifo.c       test_fifo.py        # + the queue protocol
     test_initplan.c   test_initplan.py    # + the order and its rules
     test_planrun.c    test_planrun.py     # + the executor, eight register models
+    test_txrx.c       test_txrx.py        # + a transfer, compared access by access
     test_fdcan_mmio.c                     # + the accessors, against arrays
   host/  tools/  README.md
 ```
 
-**What is not in that tree, and why.** There is no `fdcan.c` and no `loopback.c`. Every file above runs on a host with no controller present, and the one file that touches a register is `src/bsp/fdcan_mmio.c`, which arrived on Tuesday 20 October 2026 and is checked by pointing its two base addresses at arrays rather than at silicon. What is still missing is an image to put it in: this volume has no startup, no linker script and no console, and those belong to chapter 4, whose README now lists them. Each test above has a C half and a Python half, and the Python half runs on a laptop with no compiler on it, which is where this chapter was written.
+**What is not in that tree, and why.** There is no `loopback.c`, and there is no `fdcan.c` either, which is a change of plan rather than an omission: the bring-up it was going to hold is `initplan.c` and `planrun.c`, the order as data and an executor that walks it, and the send path it was going to hold is `txrx.c`. Three files that can each be checked on a host turned out to be better than one that could not.
+
+Every file above runs on a host with no controller present, and the one file that touches a register is `src/bsp/fdcan_mmio.c`, which arrived on Tuesday 20 October 2026 and is checked by pointing its two base addresses at arrays rather than at silicon.
+
+**And the sentence that used to stand here said this volume had no startup, no linker script and no console, so there was no image to put any of it in. That has been false since Thursday 12 November 2026.** Chapter 4 carries all three, and by Friday 20 November 2026 five images had run on the part, four of them with captures on file: the FDCAN base address is confirmed on silicon by the one register whose value the part supplies rather than the software, and the core release reads as M\_CAN 3.2.1. What is still missing for this chapter is narrower than it was: a configured controller, a bit timing written into it, and a transceiver out of standby.
+
+Each test above has a C half and a Python half, and the Python half runs on a laptop with no compiler on it, which is where this chapter was written.
 
 ## Steps
 

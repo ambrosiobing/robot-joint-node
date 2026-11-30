@@ -63,6 +63,11 @@ python tools/gen_fifo.py --check          # for the build
 python tools/gen_fifo.py --table          # the tables in doc/node-queues.md
 python test/test_fifo.py                  # the protocol, and an exhaustive sweep
 
+python tools/gen_txrx.py                  # regenerate the transfer vectors
+python tools/gen_txrx.py --check          # for the build
+python tools/gen_txrx.py --table          # the table in doc/node-registers.md
+python test/test_txrx.py                  # the order of a transfer, and a host loopback
+
 make                                      # needs a C compiler
 make cross                                # needs arm-none-eabi-gcc
 ```
@@ -563,3 +568,86 @@ the two cannot drift apart again.
 
 The element sizes and the element-count maxima are the silicon vendor's own, read
 from the driver source rather than from a summary of it.
+
+
+## One frame in, one frame out, and the order that cannot be read off a register map
+
+`src/bus/txrx.c` is the tenth module and the last before a frame can move. It
+performs a transfer and decides nothing: the index comes from `fifo.c`, the
+address from `msgaddr.c`, the words from `element.c`, and the accesses go
+through the three function pointers of `src/bus/fdcan_io.h`. What is written in
+it is the SEQUENCE, which is the part no register map states.
+
+**Three rules, and all three fail silently when broken.**
+
+| Rule | What breaking it looks like |
+| --- | --- |
+| The acknowledge is written LAST, after the element has been read out | Perfect on a quiet bus, corrupted frames under load. `RXF0A` releases the element and the controller may overwrite it at once |
+| The add request is written LAST, after every word | A send that reports success and transmits whatever the element held before |
+| The request mask and the acknowledge index are COMPOSED FIRST, before anything is written | A refusal met halfway leaves a frame in the memory that will never be sent, or an element delivered and never released so the same frame arrives forever |
+
+So the vectors are not return values. `tools/gen_txrx.py` records the ACCESS
+LOG of every case, every read and write with its address and its value, and
+`test/test_txrx.c` replays the same inputs into the same model and compares the
+logs access by access. A mismatch names the access rather than the outcome,
+because none of the three rules above changes an outcome.
+
+**Twenty transfers, twelve sends and eight receives, fourteen of them refused,
+and 134 accesses compared in order.** Eleven of the twelve refusals are reached
+by a case. The twelfth, `encode`, is excused in writing inside the vectors: by
+the time this module asks for a request mask, the status word has already been
+checked against the register's own width, so the composer cannot refuse. The
+check stays because it is the guard that catches the next person who moves the
+composition earlier.
+
+**The transmit words are read back and the receive words cannot be.** A send
+wrote them, so it knows what they should be, and a mismatch is the sharpest
+evidence available that the message memory is not where the layout says: a wrong
+base reads back zeroes and an element size left at its eight byte reset value
+reads back the wrong tail. Nothing says what a receive element should contain,
+so what guards that direction is the parser and the order, not a comparison.
+
+### Four things this module was wrong about first
+
+Each was found by a check in this chapter rather than by reading the code again.
+
+1. **The whole element is read, eighteen words, not the words the length code
+   needs.** The header argued for a two stage read before the arithmetic was
+   done: it saves fourteen reads of eighteen, which at 500 kbit/s is nanoseconds
+   against a frame time of about 130 microseconds, and it costs a second place
+   that knows where the length code sits in a header word. The full read is also
+   never past the element, because eighteen words IS the element.
+
+2. **There is no such thing as a length code that is not a length.** The header
+   claimed the receive path was guarded by the parser refusing one. A classic
+   frame clamps every code above 8 to 8 and the flexible-data format gives all
+   sixteen a meaning, so the refusal the generator could actually reach is a
+   REMOTE FRAME, which `elem_parse_rx` declines by its `RTR` bit. The generator
+   reported the parse refusal as unreached, which is how this was found.
+
+3. **A base that overflows one section need not overflow another.** The case
+   proving a receive refuses an address that wraps used the base chosen for the
+   transmit buffers, and reported `ok`: the receive FIFO starts at offset 64 and
+   the transmit buffers at 1856. The reachability check could not see it,
+   because the refusal was already reached by the send case. Every case now
+   states the outcome it expects and the generator refuses when a case does not
+   deliver it.
+
+4. **A case can read zeroes and pass.** The receive from get index 5 placed its
+   element at index 0, so it read eighteen zero words, and a zero header is a
+   legal empty classic frame with identifier 0. Every outcome matched and every
+   access was in order. The element is placed at the get index the status word
+   reports now, and the test compares the frame that comes back against the
+   frame that was put in.
+
+### And the one property no vector can carry
+
+`test/test_txrx.py` finishes by sending a frame into a model's message memory
+and receiving it back out, eight times over four payloads in both identifier
+formats. That is the loopback done on a host, and it is the only check in this
+chapter that the two directions agree about an element: a send and a receive
+that disagreed about where the payload starts would each pass their own vectors.
+
+What it does not do is prove anything about silicon. It proves the two halves of
+this file compose, which is a different and smaller claim than a frame going out
+of a transmitter and coming back into a receiver.
