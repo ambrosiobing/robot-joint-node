@@ -89,7 +89,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 75
     },
@@ -159,7 +160,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 76
     },
@@ -229,7 +231,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 78
     },
@@ -411,7 +414,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 104
     },
@@ -473,7 +477,8 @@
         "back_extended": true,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 74
     },
@@ -525,7 +530,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 59
     },
@@ -577,7 +583,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 2
     },
@@ -629,7 +636,8 @@
         "back_extended": false,
         "nbtp": 0,
         "sample_point_permille": 0,
-        "tq_per_bit": 0
+        "tq_per_bit": 0,
+        "kernel_hz": 8000000
       },
       "accesses": 0
     },
@@ -681,7 +689,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 46
     },
@@ -733,7 +742,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 74
     },
@@ -803,7 +813,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 75
     },
@@ -873,7 +884,8 @@
         "back_extended": true,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 75
     },
@@ -939,7 +951,8 @@
         "back_extended": false,
         "nbtp": 67111682,
         "sample_point_permille": 813,
-        "tq_per_bit": 16
+        "tq_per_bit": 16,
+        "kernel_hz": 8000000
       },
       "accesses": 75
     },
@@ -982,7 +995,8 @@
         "back_extended": false,
         "nbtp": 0,
         "sample_point_permille": 0,
-        "tq_per_bit": 0
+        "tq_per_bit": 0,
+        "kernel_hz": 8000000
       },
       "accesses": 0
     },
@@ -1034,7 +1048,8 @@
         "back_extended": false,
         "nbtp": 0,
         "sample_point_permille": 0,
-        "tq_per_bit": 0
+        "tq_per_bit": 0,
+        "kernel_hz": 8000000
       },
       "accesses": 0
     },
@@ -1086,7 +1101,8 @@
         "back_extended": false,
         "nbtp": 0,
         "sample_point_permille": 0,
-        "tq_per_bit": 0
+        "tq_per_bit": 0,
+        "kernel_hz": 8000000
       },
       "accesses": 0
     }

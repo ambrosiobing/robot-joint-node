@@ -113,6 +113,7 @@ bool lb_run(const fdcan_config_t *cfg, const msgram_layout_t *lay,
     out->run.step = 0u;
     out->run.steps_done = 0u;
     out->run.name = 0;
+    out->kernel_hz = (cfg != 0) ? cfg->kernel_hz : 0u;
     out->steps = 0u;
     out->polls = 0u;
     out->field = LB_FIELD_NONE;

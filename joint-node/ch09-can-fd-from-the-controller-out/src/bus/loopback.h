@@ -26,9 +26,35 @@
  * either way.
  *
  * What it therefore CANNOT establish: anything about the transceiver, the
- * termination, the cable, the bit rate on a real wire, arbitration, or a second
- * node. A frame that completes here has not been on a wire. The chapter says
- * so, and this file's name for its own success is `ok`, not `the bus works`.
+ * termination, the cable, arbitration, or a second node. A frame that completes
+ * here has not been on a wire. The chapter says so, and this file's name for
+ * its own success is `ok`, not `the bus works`.
+ *
+ * AND IT CANNOT SEE A WRONG KERNEL CLOCK, which is the limit worth stating
+ * loudest because it is the one that looks like success. The bit timing this
+ * module configures is a DIVISION of the FDCAN kernel clock, and in internal
+ * loopback the transmitter and the receiver are clocked from that same
+ * division. So a kernel clock of half the assumed frequency gives a bus running
+ * at half the nominal bit rate, and every frame still comes back perfectly. The
+ * experiment passes and the node cannot talk to anything.
+ *
+ * This is the same shape as a serial loopback across one port's own transmit
+ * and receive, which returns every byte at any baud for exactly the same
+ * reason, and it is why chapter 4's console was tested by LEGIBILITY on a
+ * terminal rather than by a loopback.
+ *
+ * `[measured]` It is not hypothetical here. Chapter 4's addrmap image read
+ * `CDCCIP1R` entirely zero on Thursday 12 November 2026, so `FDCANSEL` selects
+ * NO kernel clock at reset. An image using this module must therefore select
+ * one and read the selection back, and `cfg->kernel_hz` is what the caller
+ * BELIEVES that selection yields. Nothing this module does can check that
+ * belief. What can: a second node at the nominal rate, or an instrument on the
+ * pin.
+ *
+ * So a report from this module is honest only if it prints the assumed kernel
+ * clock beside the solved timing, the way chapter 4's console prints the clock
+ * it assumed. A verdict of `ok` beside an unstated clock is the shape of a
+ * claim nobody can check.
  *
  * ================ THE FRAME HAS TO BE ABLE TO FAIL ================
  *
@@ -109,6 +135,13 @@ typedef enum {
 } lb_field_t;
 
 typedef struct {
+    /* THE ASSUMED KERNEL CLOCK, copied out of the config so that it sits in
+     * the same struct as the verdict. A caller printing a result therefore has
+     * the one number the verdict depends on and cannot check, in its hand,
+     * without going back for it. The same reason chapter 4's console report
+     * carries the clock it assumed. */
+    uint32_t    kernel_hz;
+
     /* The bring-up, in full, because a loopback that fails at step 11 of 24 is
      * a configuration report rather than a bus report, and the step's own name
      * is what a reader can act on. */

@@ -204,7 +204,8 @@ def run(cfg, layout, model, frame, extended=False, marker=0,
            "run_step": 0, "run_ok": False, "run_name": "",
            "sent_why": "ok", "got_why": "ok", "back": None,
            "back_extended": False, "nbtp": 0,
-           "sample_point_permille": 0, "tq_per_bit": 0}
+           "sample_point_permille": 0, "tq_per_bit": 0,
+           "kernel_hz": cfg["kernel_hz"] if cfg else 0}
 
     if cfg is None or layout is None or frame is None or not io_ok:
         out["why"] = "bad-args"
@@ -442,6 +443,7 @@ def as_header(doc):
     out.append("    bool        io_ok;")
     out.append("    const char *mutation;   /* NULL when none */")
     out.append("    /* expected */")
+    out.append("    uint32_t    kernel_hz_reported;")
     out.append("    uint32_t    steps;")
     out.append("    uint32_t    polls;")
     out.append("    const char *field;")
@@ -475,6 +477,7 @@ def as_header(doc):
         out.append(f'        .io_ok = {"true" if a["io_ok"] else "false"},')
         out.append(f'        .mutation = '
                    + (f'"{a["mutation"]}",' if a["mutation"] else "0,"))
+        out.append(f'        .kernel_hz_reported = {r["kernel_hz"]}u,')
         out.append(f'        .steps = {r["steps"]}u,')
         out.append(f'        .polls = {r["polls"]}u,')
         out.append(f'        .field = "{r["field"]}",')

@@ -165,7 +165,22 @@ def main():
                  f'{r["sample_point_permille"]} per mille, outside the range '
                  f"this chapter's arithmetic allows")
 
-    # ---- 9. AND THE MODEL ITSELF MUST BE ABLE TO LIE ------------------ #
+    # ---- 9. THE ASSUMED CLOCK TRAVELS WITH THE VERDICT ---------------- #
+    #
+    # Including on a refusal, and including on bad-args. The verdict depends
+    # on a number this module cannot check, so the number has to be in the
+    # same struct a caller prints from, or a report of `ok` beside no clock is
+    # the shape of a claim nobody can check.
+    # Every case, refusals included: the config was supplied, so the clock is
+    # known even when nothing else happened.
+    for c in cases:
+        want = c["asked"]["cfg"]["kernel_hz"]
+        got = c["result"]["kernel_hz"]
+        if got != want:
+            fail(f'{c["name"]}: reports a kernel clock of {got} and was given '
+                 f"{want}")
+
+    # ---- 10. AND THE MODEL ITSELF MUST BE ABLE TO LIE ----------------- #
     #
     # Four of the sixteen cases exist only because the model can hand back
     # something other than what was sent. If it could not, every case would

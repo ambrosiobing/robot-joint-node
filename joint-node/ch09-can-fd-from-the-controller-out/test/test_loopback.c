@@ -410,6 +410,15 @@ int main(void)
                      (unsigned) out.polls, (unsigned) c->polls);
             fail(c->name, buf);
         }
+        if (out.kernel_hz != c->kernel_hz_reported) {
+            snprintf(buf, sizeof buf,
+                     "reports a kernel clock of %u and the vector says %u; "
+                     "the verdict depends on a number this module cannot "
+                     "check, so it must travel with it",
+                     (unsigned) out.kernel_hz,
+                     (unsigned) c->kernel_hz_reported);
+            fail(c->name, buf);
+        }
         if (out.steps != c->steps) {
             snprintf(buf, sizeof buf, "%u plan steps and the vector says %u",
                      (unsigned) out.steps, (unsigned) c->steps);

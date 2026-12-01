@@ -738,3 +738,31 @@ And two counts are evidence on their own. `bringup stops at endn` takes exactly
 **two** accesses, which is the plan reading `CREL` and then requiring `ENDN`, so
 the bring-up stops at the first register whose value the part supplies rather
 than the software. `nothing arrives` takes exactly the bound, not one more.
+
+### The limit worth stating loudest, because it looks like success
+
+**An internal loopback cannot see a wrong kernel clock.** The bit timing is a
+DIVISION of the FDCAN kernel clock, and in internal loopback the transmitter and
+the receiver are clocked from that same division. A kernel clock of half the
+assumed frequency gives a bus at half the nominal bit rate and every frame still
+comes back perfectly. The experiment passes and the node cannot talk to
+anything.
+
+That is the same shape as a serial loopback across one port's own transmit and
+receive, which returns every byte at any baud for the same reason, and it is why
+chapter 4's console was tested by LEGIBILITY on a terminal rather than by a
+loopback.
+
+`[measured]` It is not hypothetical on this part. Chapter 4's `addrmap` image
+read `CDCCIP1R` entirely zero on Thursday 12 November 2026, so `FDCANSEL`
+selects NO kernel clock at reset. An image using this module must select one and
+read the selection back, and `cfg->kernel_hz` is what the caller BELIEVES that
+selection yields. Nothing here can check that belief; a second node at the
+nominal rate can, or an instrument on the pin.
+
+**So the assumed clock travels inside the verdict.** `lb_t` carries
+`kernel_hz`, copied out of the config before anything can refuse, which puts the
+one number the verdict depends on and cannot check into the same struct a caller
+prints from. Both test halves compare it on every case, refusals included. A
+verdict of `ok` beside an unstated clock is the shape of a claim nobody can
+check, and this is the mechanical form of refusing to make one.
